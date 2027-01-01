@@ -76,8 +76,7 @@ export default function App() {
     'حسابات الستيم'
   ]);
   const [paymentMethods, setPaymentMethods] = useState([
-    { id: 'cliq', name: 'كليك (CliQ)', details: 'Alias: FOREVERSTORE — أرسل التحويل ثم تواصل على الواتساب مع إيميلك.' },
-    { id: 'rajhi', name: 'بنك الراجحي', details: 'تحويل بنكي لحساب بنك الراجحي — أرسل الإيصال وإيميلك عبر الواتساب لتأكيد الشحن فوراً.' }
+    { id: 'cliq', name: 'كليك (CliQ)', details: 'تحقق من بيانات التحويل المعتمدة لدى الإدارة قبل إرسال المبلغ.' }
   ]);
   const [siteTheme, setSiteTheme] = useState({
     primaryColor: '#4f46e5',
