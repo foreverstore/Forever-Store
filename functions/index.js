@@ -117,3 +117,9 @@ exports.purchaseProduct = onCall(async (request) => {
   });
   return { orderId: order.id, deliveryInfo: delivery };
 });
+
+exports.listTopups = onCall(async (request) => {
+  requireAdmin(request);
+  const snap = await db.collection("artifacts/forever-store-xyz/public/data/topups").where("status", "==", "pending").limit(100).get();
+  return { requests: snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toMillis?.() || null })) };
+});
