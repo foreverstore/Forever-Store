@@ -18,6 +18,7 @@ import {
   onSnapshot,
   collection
 } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
   Gamepad2,
   Wallet,
@@ -52,6 +53,7 @@ const firebaseConfig = typeof __firebase_config !== 'undefined'
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const functions = getFunctions(app);
 const appId = typeof __app_id !== 'undefined'
   ? __app_id
   : (import.meta.env?.VITE_APP_ID || 'forever-store-xyz');
@@ -126,6 +128,10 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
+  const [topupAmount, setTopupAmount] = useState('10');
+  const [topupProof, setTopupProof] = useState('');
+  const [topupBusy, setTopupBusy] = useState(false);
+  const [topupRequests, setTopupRequests] = useState([]);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [purchasedOrder, setPurchasedOrder] = useState(null);
@@ -263,13 +269,7 @@ export default function App() {
     try {
       if (authMode === 'register') {
         const cred = await createUserWithEmailAndPassword(auth, cleanEmail, passwordInput);
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', cred.user.uid), {
-          uid: cred.user.uid,
-          email: cleanEmail,
-          phone: cleanPhone,
-          balance: 0,
-          createdAt: Date.now()
-        });
+        await httpsCallable(functions, 'ensureProfile')({ phone: cleanPhone });
         showToast('تم إنشاء حسابك وربط محفظتك بنجاح!');
       } else {
         await signInWithEmailAndPassword(auth, cleanEmail, passwordInput);
@@ -306,38 +306,30 @@ export default function App() {
       return;
     }
     if (!selectedProduct) return;
-    if ((userProfile.balance || 0) < selectedProduct.price) {
-      showToast('رصيدك الحالي غير كافٍ. اشحن رصيدك من صفحة شحن الرصيد.', 'error');
-      return;
-    }
-
     setCheckoutLoading(true);
     try {
-      const newBalance = Number(((userProfile.balance || 0) - selectedProduct.price).toFixed(2));
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', authUser.uid), {
-        balance: newBalance
-      });
-
-      const orderData = {
-        productId: selectedProduct.id,
-        productName: selectedProduct.name,
-        price: selectedProduct.price,
-        deliveryInfo: selectedProduct.deliveryInfo || 'سيتم التواصل معك فوراً عبر الواتساب.',
-        buyerEmail: userProfile.email,
-        buyerPhone: userProfile.phone,
-        status: 'مكتمل - تم التسليم',
-        createdAt: Date.now()
-      };
-
-      const orderRef = await addDoc(collection(db, 'artifacts', appId, 'users', authUser.uid, 'orders'), orderData);
-      setPurchasedOrder({ id: orderRef.id, ...orderData });
+      const result = await httpsCallable(functions, 'purchaseProduct')({ productId: selectedProduct.id });
+      const orderData = { id: result.data.orderId, productId: selectedProduct.id, productName: selectedProduct.name, price: selectedProduct.price, deliveryInfo: result.data.deliveryInfo, status: 'مكتمل - تم التسليم', createdAt: Date.now() };
+      setPurchasedOrder(orderData);
       setSelectedProduct(null);
       showToast('تم الشراء بنجاح!');
-    } catch {
-      showToast('تعذّر إتمام الطلب.', 'error');
+    } catch (err) {
+      showToast(err?.message || 'تعذّر إتمام الطلب.', 'error');
     } finally {
       setCheckoutLoading(false);
     }
+  };
+
+  const submitTopup = async (e) => {
+    e.preventDefault();
+    if (!authUser || authUser.isAnonymous) { setShowAuthModal(true); return; }
+    setTopupBusy(true);
+    try {
+      const result = await httpsCallable(functions, 'createTopupRequest')({ amount: Number(topupAmount), proofUrl: topupProof });
+      showToast('تم إرسال طلب الشحن للإدارة. رقم الطلب: ' + result.data.requestId);
+      setTopupProof('');
+    } catch (err) { showToast(err?.message || 'تعذر إرسال طلب الشحن.', 'error'); }
+    finally { setTopupBusy(false); }
   };
 
   const groupedProducts = useMemo(() => {
