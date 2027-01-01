@@ -7,6 +7,7 @@ const db = getFirestore();
 const ADMIN_EMAIL = "needsyouw@gmail.com";
 const profileRef = (uid) => db.doc(`artifacts/forever-store-xyz/public/data/profiles/${uid}`);
 const productRef = (id) => db.doc(`artifacts/forever-store-xyz/public/data/products/${id}`);
+const secretRef = (id) => db.doc(`artifacts/forever-store-xyz/private/productSecrets/${id}`);
 const orderCol = (uid) => db.collection(`artifacts/forever-store-xyz/users/${uid}/orders`);
 const topupRef = (id) => db.doc(`artifacts/forever-store-xyz/public/data/topups/${id}`);
 
@@ -122,4 +123,43 @@ exports.listTopups = onCall(async (request) => {
   requireAdmin(request);
   const snap = await db.collection("artifacts/forever-store-xyz/public/data/topups").where("status", "==", "pending").limit(100).get();
   return { requests: snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toMillis?.() || null })) };
+});
+
+exports.saveProduct = onCall(async (request) => {
+  requireAdmin(request);
+  const data = request.data || {};
+  const id = String(data.id || "").trim();
+  const name = String(data.name || "").trim();
+  const category = String(data.category || "").trim();
+  const description = String(data.description || "").trim();
+  const deliveryInfo = String(data.deliveryInfo || "").trim();
+  const price = amount(data.price);
+  if (!name || !category || !deliveryInfo || name.length > 120 || category.length > 80 || description.length > 500 || deliveryInfo.length > 5000) {
+    throw new HttpsError("invalid-argument", "يرجى إدخال بيانات المنتج بشكل صحيح.");
+  }
+  const ref = id ? productRef(id) : db.collection("artifacts/forever-store-xyz/public/data/products").doc();
+  const secret = secretRef(ref.id);
+  await db.runTransaction(async (tx) => {
+    tx.set(ref, { name, category, description, price, badge: String(data.badge || "").slice(0,50), inStock: data.inStock !== false, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(secret, { deliveryInfo, updatedAt: FieldValue.serverTimestamp() });
+  });
+  return { id: ref.id };
+});
+
+exports.migrateProductSecrets = onCall(async (request) => {
+  requireAdmin(request);
+  const snap = await db.collection("artifacts/forever-store-xyz/public/data/products").get();
+  let migrated = 0;
+  for (const product of snap.docs) {
+    const data = product.data();
+    if (!data.deliveryInfo) continue;
+    await db.runTransaction(async (tx) => {
+      const secret = secretRef(product.id);
+      const existing = await tx.get(secret);
+      if (!existing.exists) tx.set(secret, { deliveryInfo: String(data.deliveryInfo), updatedAt: FieldValue.serverTimestamp() });
+      tx.update(product.ref, { deliveryInfo: FieldValue.delete() });
+    });
+    migrated++;
+  }
+  return { migrated };
 });
