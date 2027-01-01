@@ -134,6 +134,7 @@ export default function App() {
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminProduct, setAdminProduct] = useState({ name:'', category:'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
   const [story, setStory] = useState('');
+  const [categoryDraft, setCategoryDraft] = useState('');
   const [topupRequests, setTopupRequests] = useState([]);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -195,6 +196,7 @@ export default function App() {
           if (Array.isArray(data.categories) && data.categories.length > 0) setCategories(data.categories);
           if (Array.isArray(data.paymentMethods) && data.paymentMethods.length > 0) setPaymentMethods(data.paymentMethods);
           if (data.theme) setSiteTheme((prev) => ({ ...prev, ...data.theme }));
+          if (typeof data.story === 'string') setStory(data.story);
         }
       },
       (err) => console.error('Settings snapshot error:', err)
@@ -323,6 +325,17 @@ export default function App() {
     }
   };
 
+  const saveStoreSettings = async (e) => {
+    e.preventDefault();
+    setAdminBusy(true);
+    try {
+      const nextCategories = categoryDraft.split(',').map(x=>x.trim()).filter(Boolean);
+      await httpsCallable(functions, 'saveStoreSettings')({ categories: nextCategories.length ? nextCategories : categories, story, theme: siteTheme });
+      if (nextCategories.length) setCategories(nextCategories);
+      showToast('تم حفظ إعدادات المتجر.');
+    } catch (err) { showToast(err?.message || 'تعذر حفظ الإعدادات.', 'error'); }
+    finally { setAdminBusy(false); }
+  };
   const saveAdminProduct = async (e) => {
     e.preventDefault();
     setAdminBusy(true);
@@ -479,6 +492,17 @@ export default function App() {
             </div>)}
             {!topupRequests.length && <p className="text-slate-400">لا توجد طلبات معروضة. اضغط تحديث.</p>}
             <div className="border-t border-slate-700 pt-5 space-y-3">
+              <h3 className="text-lg font-bold">إعدادات المتجر وقصة Forever Store</h3>
+              <form onSubmit={saveStoreSettings} className="grid gap-3">
+                <input placeholder="الأقسام مفصولة بفواصل" value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} className="rounded-lg bg-slate-800 p-3"/>
+                <textarea placeholder="قصتنا / Our Story" value={story} onChange={e=>setStory(e.target.value)} className="rounded-lg bg-slate-800 p-3"/>
+                <input value={siteTheme.primaryColor} onChange={e=>setSiteTheme({...siteTheme,primaryColor:e.target.value})} placeholder="اللون الأساسي #4f46e5" className="rounded-lg bg-slate-800 p-3"/>
+                <input value={siteTheme.accentColor} onChange={e=>setSiteTheme({...siteTheme,accentColor:e.target.value})} placeholder="لون التمييز #10b981" className="rounded-lg bg-slate-800 p-3"/>
+                <input value={siteTheme.bgColor} onChange={e=>setSiteTheme({...siteTheme,bgColor:e.target.value})} placeholder="لون الخلفية #0c0f14" className="rounded-lg bg-slate-800 p-3"/>
+                <button disabled={adminBusy} className="rounded-lg bg-indigo-600 p-3">حفظ إعدادات المتجر</button>
+              </form>
+            </div>
+            <div className="border-t border-slate-700 pt-5 space-y-3">
               <h3 className="text-lg font-bold">إضافة منتج</h3>
               <form onSubmit={saveAdminProduct} className="grid gap-3">
                 <input required placeholder="اسم المنتج" value={adminProduct.name} onChange={e=>setAdminProduct({...adminProduct,name:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
@@ -495,6 +519,7 @@ export default function App() {
         )}
         {activeTab === 'store' && (
           <div className="space-y-10">
+            {story && <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><h2 className="text-xl font-bold text-white mb-2">قصتنا</h2><p className="text-sm leading-7 text-slate-300 whitespace-pre-wrap">{story}</p></section>}
             {Object.entries(groupedProducts).map(([categoryName, items]) => (
               <section key={categoryName} className="space-y-4">
                 <div className="flex items-center justify-between">
