@@ -174,15 +174,9 @@ export default function App() {
     const unsub = onSnapshot(
       productsCol,
       async (snapshot) => {
-        if (snapshot.empty) {
-          for (const prod of DEFAULT_PRODUCTS) {
-            await addDoc(productsCol, { ...prod, createdAt: Date.now() });
-          }
-        } else {
-          const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          setProducts(list);
-        }
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setProducts(list);
       },
       (err) => console.error('Products snapshot error:', err)
     );
@@ -479,6 +473,7 @@ export default function App() {
         <button onClick={() => setActiveTab('store')} className={activeTab === 'store' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>المتجر</button>
         <button onClick={() => setActiveTab('orders')} className={activeTab === 'orders' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>مشترياتي</button>
         <button onClick={() => setActiveTab('wallet')} className={activeTab === 'wallet' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>شحن الرصيد</button>
+        {authUser?.email?.toLowerCase() === 'needsyouw@gmail.com' && authUser.emailVerified && <button onClick={() => { setActiveTab('admin'); loadTopups(); }} className={activeTab === 'admin' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>الإدارة</button>}
       </div>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
