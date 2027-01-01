@@ -14,3 +14,10 @@ class ErrorBoundary extends React.Component {
   }
 }
 root.render(<ErrorBoundary><App /></ErrorBoundary>);
+
+// Cache the lightweight storefront shell and built assets on the customer's device.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Offline cache unavailable:', error));
+  }, { once: true });
+}
