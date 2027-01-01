@@ -140,7 +140,7 @@ export default function App() {
     try { await deleteDoc(doc(productsRef, id)); setNotice('تم حذف المنتج.'); } catch(e) { setNotice(friendlyError(e)); }
   }
 
-  if (loading) return <div className="screen-message">لحظة، بنجهّز المتجر…</div>;
+  // Render the storefront immediately; Firebase auth resolves in the background.
   return <div className="site" dir="rtl">
     <header className="topbar">
       <a className="brand" href="#" onClick={e => { e.preventDefault(); setTab('store'); }}>
