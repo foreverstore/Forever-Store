@@ -3,7 +3,7 @@ import {initializeApp} from 'firebase/app';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification} from 'firebase/auth';
 import {getFirestore,collection,doc,onSnapshot,addDoc,serverTimestamp} from 'firebase/firestore';
 import './index.css';
-const cfg={apiKey:'AIzaSyAgnFbPC4kJuvt0Sb9RVC1i-LsY5pBY2Q',authDomain:'forever-store-87c1b.firebaseapp.com',projectId:'forever-store-87c1b',storageBucket:'forever-store-87c1b.firebasestorage.app',messagingSenderId:'789510276329',appId:'1:789510276329:web:49810800e9511909c61c78'};
+const cfg={apiKey:'AIzaSyAgnFbPC4kJuvt0Sb9RVC1i-LsY5pBY2gQ',authDomain:'forever-store-87c1b.firebaseapp.com',projectId:'forever-store-87c1b',storageBucket:'forever-store-87c1b.firebasestorage.app',messagingSenderId:'789510276329',appId:'1:789510276329:web:49810800e9511909c61c78'};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),base=['artifacts','forever-store-xyz'];
 const productsRef=collection(db,...base,'public','data','catalog');
 const ordersRef=uid=>collection(db,...base,'users',uid,'orders');
