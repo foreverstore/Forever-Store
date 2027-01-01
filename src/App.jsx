@@ -138,8 +138,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!authUser) return;
-
+    // Public storefront data must load independently of Firebase Auth.
+    // Anonymous sign-in can be slow or unavailable on some networks.
     const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
     const unsub = onSnapshot(
       productsCol,
@@ -170,7 +170,7 @@ export default function App() {
       unsub();
       unsubSettings();
     };
-  }, [authUser]);
+  }, []);
 
   useEffect(() => {
     if (!authUser || authUser.isAnonymous) {
