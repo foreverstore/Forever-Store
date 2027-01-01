@@ -389,7 +389,7 @@ export default function App() {
             </div>
             <div className="text-right">
               <div className="font-bold text-base text-white">Forever Store</div>
-              <div className="text-[11px] text-slate-400 -mt-0.5">تسليم فوري</div>
+              <div className="text-[11px] text-slate-400 -mt-0.5">{tr('تسليم فوري', 'Instant delivery')}</div>
             </div>
           </button>
 
@@ -495,6 +495,19 @@ export default function App() {
         )}
         {activeTab === 'store' && (
           <div className="space-y-10">
+            <section className="relative overflow-hidden rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-indigo-950 via-slate-900 to-[#101827] p-7 sm:p-10 shadow-2xl">
+              <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-indigo-500/15 blur-3xl" />
+              <div className="relative max-w-3xl space-y-4">
+                <span className="inline-flex items-center gap-2 rounded-full border border-indigo-300/20 bg-indigo-400/10 px-3 py-1 text-xs font-semibold text-indigo-200"><Sparkles className="h-3.5 w-3.5" />{tr('متجرك الرقمي الموثوق', 'Your trusted digital store')}</span>
+                <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">Forever Store</h1>
+                <p className="max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">{tr('ألعاب واشتراكات رقمية، دفع من محفظتك، وتسليم بيانات مشترياتك مباشرة بعد إتمام الطلب.', 'Digital games and subscriptions, wallet checkout, and instant delivery details after your purchase.')}</p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <button onClick={() => document.getElementById('store-catalog')?.scrollIntoView({behavior:'smooth'})} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-950/40 hover:bg-indigo-500">{tr('تصفح المنتجات', 'Explore products')}</button>
+                  <button onClick={() => setActiveTab('wallet')} className="rounded-xl border border-slate-600 bg-slate-800/70 px-5 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-700">{tr('المحفظة والشحن', 'Wallet & top-up')}</button>
+                </div>
+              </div>
+            </section>
+            <div id="store-catalog" className="space-y-10">
             {story && <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><h2 className="text-xl font-bold text-white mb-2">{tr('قصتنا', 'Our story')}</h2><p className="text-sm leading-7 text-slate-300 whitespace-pre-wrap">{story}</p></section>}
             {Object.entries(groupedProducts).map(([categoryName, items]) => (
               <section key={categoryName} className="space-y-4">
@@ -553,6 +566,7 @@ export default function App() {
                 )}
               </section>
             ))}
+            </div>
           </div>
         )}
 
@@ -651,7 +665,7 @@ export default function App() {
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-xl font-bold text-white">
-              {authMode === 'register' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}
+              {authMode === 'register' ? tr('إنشاء حساب جديد', 'Create your account') : tr('تسجيل الدخول', 'Welcome back')}
             </h3>
             {authError && (
               <div className="bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl">{authError}</div>
@@ -763,7 +777,7 @@ export default function App() {
               </button>
             </div>
             <button onClick={() => setPurchasedOrder(null)} className="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-semibold">
-              إغلاق
+              {tr('إغلاق', 'Close')}
             </button>
           </div>
         </div>
