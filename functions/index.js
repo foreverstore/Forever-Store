@@ -141,7 +141,7 @@ exports.saveProduct = onCall(async (request) => {
   const ref = id ? productRef(id) : db.collection("artifacts/forever-store-xyz/public/data/products").doc();
   const secret = secretRef(ref.id);
   await db.runTransaction(async (tx) => {
-    tx.set(ref, { name, category, description, price, badge: String(data.badge || "").slice(0,50), inStock: data.inStock !== false, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(ref, { name, category, description, price, badge: String(data.badge || "").slice(0,50), inStock: data.inStock !== false, deliveryInfo: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(secret, { deliveryInfo, updatedAt: FieldValue.serverTimestamp() });
   });
   return { id: ref.id };
