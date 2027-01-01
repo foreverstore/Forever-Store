@@ -61,38 +61,6 @@ const appId = typeof __app_id !== 'undefined'
 const sanitizeInput = (str) => (typeof str === 'string' ? str.replace(/[<>]/g, '').trim() : '');
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-const DEFAULT_PRODUCTS = [
-  {
-    name: 'Resident Evil 4 Remake',
-    category: 'الألعاب الرقمية',
-    price: 18,
-    originalPrice: 25,
-    description: 'حساب أصلي كامل — تسليم فوري مع شرح خطوة بخطوة',
-    deliveryInfo: 'سيتم إرسال بيانات الحساب + كود التحقق مباشرة عبر الواتساب: EMAIL: re4@foreverstore.xyz | PASS: RE4-2027-FAST',
-    badge: 'الأكثر مبيعاً',
-    inStock: true
-  },
-  {
-    name: 'اشتراك PlayStation Plus 12 شهر',
-    category: 'اشتراك البلس',
-    price: 55,
-    originalPrice: 65,
-    description: 'تفعيل رسمي لمدة سنة كاملة مع دعم فني',
-    deliveryInfo: 'كود التفعيل: PSPLUS-FOREVER-12M',
-    badge: 'رسمي',
-    inStock: true
-  },
-  {
-    name: 'حساب Steam مشترك — ألعاب AAA',
-    category: 'حسابات الستيم',
-    price: 12,
-    originalPrice: 18,
-    description: 'دخول مباشر مع إرشادات اللعب الآمن',
-    deliveryInfo: 'بيانات الدخول: steam@foreverstore.xyz | كود الأمان عبر الواتساب',
-    badge: 'عرض خاص',
-    inStock: true
-  }
-];
 
 export default function App() {
   const [authUser, setAuthUser] = useState(null);
