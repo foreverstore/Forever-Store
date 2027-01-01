@@ -31,6 +31,19 @@ function amount(value) {
   return n;
 }
 
+exports.ensureProfile = onCall(async (request) => {
+  const uid = requireUser(request);
+  const email = String(request.auth.token.email || "").toLowerCase();
+  const phone = String(request.data?.phone || "").slice(0, 40);
+  const ref = profileRef(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) tx.create(ref, { uid, email, phone, balance: 0, createdAt: FieldValue.serverTimestamp() });
+    else if (snap.data().email !== email) tx.update(ref, { email });
+  });
+  return { success: true };
+});
+
 exports.createTopupRequest = onCall(async (request) => {
   const uid = requireUser(request);
   const value = amount(request.data?.amount);
