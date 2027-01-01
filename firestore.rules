@@ -1,46 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
-    function admin() { return signedIn() && request.auth.token.email_verified == true && request.auth.token.email == 'needsyouw@gmail.com'; }
-
-    // New public catalogue: no delivery credentials are ever stored here.
-    match /artifacts/forever-store-xyz/public/data/catalog/{productId} {
-      allow read: if true;
-      allow create, update: if admin() && !('deliveryInfo' in request.resource.data);
-      allow delete: if admin();
-    }
-
-    // Legacy products are admin-only so old deliveryInfo fields cannot leak.
-    match /artifacts/forever-store-xyz/public/data/products/{productId} {
-      allow read, write: if admin();
-    }
-
-    match /artifacts/forever-store-xyz/private/productSecrets/{productId} {
-      allow read, write: if admin();
-    }
-
-    match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId} {
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.uid == uid
-        && request.resource.data.kind == 'store-order'
-        && request.resource.data.status == 'بانتظار التحويل'
-        && request.resource.data.deliveryInfo == ''
-        && request.resource.data.price is number
-        && request.resource.data.price > 0
-        && request.resource.data.productName is string
-        && request.resource.data.customerName is string
-        && request.resource.data.phone is string;
-      allow read: if (signedIn() && request.auth.uid == uid) || admin();
-      allow update: if admin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);
-      allow delete: if admin();
-    }
-    // Collection-group reads are restricted to the verified administrator.
-    match /{path=**}/orders/{orderId} {
-      allow read: if admin();
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth!=null&&request.auth.token.firebase.sign_in_provider!='anonymous';}
+  function admin(){return signedIn()&&request.auth.token.email_verified==true&&request.auth.token.email=='needsyouw@gmail.com';}
+  match /artifacts/forever-store-xyz/public/data/catalog/{productId}{allow read:if true;allow create,update:if admin()&&!('deliveryInfo'in request.resource.data);allow delete:if admin();}
+  match /artifacts/forever-store-xyz/public/data/settings/{settingId}{allow read:if true;allow create,update,delete:if admin();}
+  match /artifacts/forever-store-xyz/private/productSecrets/{productId}{allow read,write:if admin();}
+  match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId}{allow create:if signedIn()&&request.auth.uid==uid&&request.resource.data.uid==uid&&request.resource.data.kind=='store-order'&&request.resource.data.status=='بانتظار التحويل'&&request.resource.data.deliveryInfo==''&&request.resource.data.price is number&&request.resource.data.price>0&&request.resource.data.productName is string&&request.resource.data.customerName is string&&request.resource.data.phone is string;allow read:if(signedIn()&&request.auth.uid==uid)||admin();allow update:if admin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);allow delete:if admin();}
+  match /{path=**}/orders/{orderId}{allow read:if admin();}
+  match /{document=**}{allow read,write:if false;}
+ }
 }
