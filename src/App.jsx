@@ -573,18 +573,13 @@ export default function App() {
                 </div>
               </div>
 
-              <a
-                href={`https://wa.me/962700000000?text=${encodeURIComponent(
-                  `مرحباً Forever Store، أرغب بشحن رصيدي.\nالإيميل: ${userProfile?.email || 'غير مسجل'}\nالهاتف: ${userProfile?.phone || 'غير مسجل'}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ backgroundColor: siteTheme.accentColor }}
-                className="w-full flex items-center justify-center gap-2 text-white py-3 rounded-xl font-semibold"
-              >
-                <MessageCircle className="w-5 h-5" />
-                إرسال تأكيد التحويل عبر الواتساب
-              </a>
+              <form onSubmit={submitTopup} className="space-y-3 border-t border-slate-800 pt-4">
+                <h3 className="font-bold text-white">طلب شحن عبر CliQ</h3>
+                <p className="text-xs text-slate-400">حوّل المبلغ إلى Alias الموضح أعلاه، ثم أرسل رابط صورة الإيصال. لن يُضاف الرصيد إلا بعد مراجعة الإدارة.</p>
+                <input type="number" min="1" max="10000" step="0.01" required value={topupAmount} onChange={e=>setTopupAmount(e.target.value)} placeholder="المبلغ بالدينار" className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white" />
+                <input type="url" required value={topupProof} onChange={e=>setTopupProof(e.target.value)} placeholder="رابط صورة إيصال التحويل (https://...)" className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white" />
+                <button disabled={topupBusy || !authUser || authUser.isAnonymous} style={{backgroundColor:siteTheme.accentColor}} className="w-full text-white py-3 rounded-xl font-semibold disabled:opacity-50">{topupBusy ? 'جارٍ الإرسال...' : 'إرسال طلب الشحن للمراجعة'}</button>
+              </form>          </a>
             </div>
           </div>
         )}
