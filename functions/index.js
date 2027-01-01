@@ -163,3 +163,19 @@ exports.migrateProductSecrets = onCall(async (request) => {
   }
   return { migrated };
 });
+
+exports.saveStoreSettings = onCall(async (request) => {
+  requireAdmin(request);
+  const data = request.data || {};
+  const categories = Array.isArray(data.categories) ? data.categories.map(x => String(x).trim()).filter(Boolean).slice(0,40) : [];
+  const story = String(data.story || "").trim().slice(0,3000);
+  const theme = data.theme || {};
+  const color = (v, fallback) => /^#[0-9a-fA-F]{6}$/.test(String(v || "")) ? String(v) : fallback;
+  await db.doc("artifacts/forever-store-xyz/public/data/settings/main").set({
+    categories,
+    story,
+    theme: { primaryColor: color(theme.primaryColor, "#4f46e5"), accentColor: color(theme.accentColor, "#10b981"), bgColor: color(theme.bgColor, "#0c0f14") },
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
+  return { success: true };
+});
