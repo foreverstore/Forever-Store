@@ -36,6 +36,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);
       allow delete: if admin();
     }
+    // Collection-group reads are restricted to the verified administrator.
+    match /{path=**}/orders/{orderId} {
+      allow read: if admin();
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
