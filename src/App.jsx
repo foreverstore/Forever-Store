@@ -132,6 +132,8 @@ export default function App() {
   const [topupProof, setTopupProof] = useState('');
   const [topupBusy, setTopupBusy] = useState(false);
   const [adminBusy, setAdminBusy] = useState(false);
+  const [adminProduct, setAdminProduct] = useState({ name:'', category:'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
+  const [story, setStory] = useState('');
   const [topupRequests, setTopupRequests] = useState([]);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -321,6 +323,23 @@ export default function App() {
     }
   };
 
+  const saveAdminProduct = async (e) => {
+    e.preventDefault();
+    setAdminBusy(true);
+    try {
+      await httpsCallable(functions, 'saveProduct')({ ...adminProduct, price: Number(adminProduct.price) });
+      setAdminProduct({ name:'', category:categories[0] || 'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
+      showToast('تم حفظ المنتج وبيانات تسليمه بشكل خاص.');
+    } catch (err) { showToast(err?.message || 'تعذر حفظ المنتج.', 'error'); }
+    finally { setAdminBusy(false); }
+  };
+  const migrateSecrets = async () => {
+    setAdminBusy(true);
+    try { const result = await httpsCallable(functions, 'migrateProductSecrets')({}); showToast('تم نقل بيانات التسليم الخاصة لـ ' + result.data.migrated + ' منتج.'); }
+    catch (err) { showToast(err?.message || 'تعذرت عملية حماية البيانات.', 'error'); }
+    finally { setAdminBusy(false); }
+  };
+
   const loadTopups = async () => {
     setAdminBusy(true);
     try { const result = await httpsCallable(functions, 'listTopups')({}); setTopupRequests(result.data.requests || []); }
@@ -459,6 +478,19 @@ export default function App() {
               <div className="flex gap-2"><button disabled={adminBusy} onClick={() => reviewTopup(item.id, 'approve')} className="rounded-lg bg-emerald-600 px-3 py-2">اعتماد الشحن</button><button disabled={adminBusy} onClick={() => reviewTopup(item.id, 'reject')} className="rounded-lg bg-red-700 px-3 py-2">رفض</button></div>
             </div>)}
             {!topupRequests.length && <p className="text-slate-400">لا توجد طلبات معروضة. اضغط تحديث.</p>}
+            <div className="border-t border-slate-700 pt-5 space-y-3">
+              <h3 className="text-lg font-bold">إضافة منتج</h3>
+              <form onSubmit={saveAdminProduct} className="grid gap-3">
+                <input required placeholder="اسم المنتج" value={adminProduct.name} onChange={e=>setAdminProduct({...adminProduct,name:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <input required placeholder="القسم" value={adminProduct.category} onChange={e=>setAdminProduct({...adminProduct,category:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <input required type="number" min="1" step="0.01" placeholder="السعر بالدينار" value={adminProduct.price} onChange={e=>setAdminProduct({...adminProduct,price:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <input placeholder="شارة المنتج (اختياري)" value={adminProduct.badge} onChange={e=>setAdminProduct({...adminProduct,badge:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <textarea placeholder="وصف المنتج" value={adminProduct.description} onChange={e=>setAdminProduct({...adminProduct,description:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <textarea required placeholder="بيانات التسليم السرية (تظهر للمشتري فقط)" value={adminProduct.deliveryInfo} onChange={e=>setAdminProduct({...adminProduct,deliveryInfo:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
+                <button disabled={adminBusy} className="rounded-lg bg-indigo-600 p-3 font-semibold">{adminBusy ? 'جارٍ الحفظ...' : 'حفظ المنتج'}</button>
+              </form>
+              <button disabled={adminBusy} onClick={migrateSecrets} className="rounded-lg border border-amber-500/50 px-4 py-3 text-amber-300">حماية بيانات تسليم المنتجات القديمة</button>
+            </div>
           </section>
         )}
         {activeTab === 'store' && (
