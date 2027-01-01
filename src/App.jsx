@@ -1,0 +1,731 @@
+react
+import React, { useState, useEffect, useMemo } from 'react';
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithCustomToken,
+  signInAnonymously,
+  onAuthStateChanged,
+  signOut
+} from 'firebase/auth';
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  updateDoc,
+  addDoc,
+  onSnapshot,
+  collection
+} from 'firebase/firestore';
+import {
+  Gamepad2,
+  Wallet,
+  ShoppingCart,
+  LogIn,
+  LogOut,
+  UserPlus,
+  Plus,
+  CheckCircle2,
+  AlertTriangle,
+  Copy,
+  MessageCircle,
+  Lock,
+  Mail,
+  Phone,
+  Sparkles,
+  RefreshCw,
+  X,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+
+const firebaseConfig = typeof __firebase_config !== 'undefined'
+  ? JSON.parse(__firebase_config)
+  : {
+      apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || 'AIzaSyAgnFbPC4kJuvt0Sb9RVC1i-LsY5pBY2gQ',
+      authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || 'forever-store-87c1b.firebaseapp.com',
+      projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || 'forever-store-87c1b',
+      storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || 'forever-store-87c1b.firebasestorage.app',
+      messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '789510276329',
+      appId: import.meta.env?.VITE_FIREBASE_APP_ID || '1:789510276329:web:49810800e9511909c61c78',
+      measurementId: import.meta.env?.VITE_FIREBASE_MEASUREMENT_ID || 'G-NPVKH0V0HF'
+    };
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined'
+  ? __app_id
+  : (import.meta.env?.VITE_APP_ID || 'forever-store-xyz');
+
+const sanitizeInput = (str) => (typeof str === 'string' ? str.replace(/[<>]/g, '').trim() : '');
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const DEFAULT_PRODUCTS = [
+  {
+    name: 'Resident Evil 4 Remake',
+    category: 'الألعاب الرقمية',
+    price: 18,
+    originalPrice: 25,
+    description: 'حساب أصلي كامل — تسليم فوري مع شرح خطوة بخطوة',
+    deliveryInfo: 'سيتم إرسال بيانات الحساب + كود التحقق مباشرة عبر الواتساب: EMAIL: re4@foreverstore.xyz | PASS: RE4-2027-FAST',
+    badge: 'الأكثر مبيعاً',
+    inStock: true
+  },
+  {
+    name: 'اشتراك PlayStation Plus 12 شهر',
+    category: 'اشتراك البلس',
+    price: 55,
+    originalPrice: 65,
+    description: 'تفعيل رسمي لمدة سنة كاملة مع دعم فني',
+    deliveryInfo: 'كود التفعيل: PSPLUS-FOREVER-12M',
+    badge: 'رسمي',
+    inStock: true
+  },
+  {
+    name: 'حساب Steam مشترك — ألعاب AAA',
+    category: 'حسابات الستيم',
+    price: 12,
+    originalPrice: 18,
+    description: 'دخول مباشر مع إرشادات اللعب الآمن',
+    deliveryInfo: 'بيانات الدخول: steam@foreverstore.xyz | كود الأمان عبر الواتساب',
+    badge: 'عرض خاص',
+    inStock: true
+  }
+];
+
+export default function App() {
+  const [authUser, setAuthUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+
+  const [activeTab, setActiveTab] = useState('store');
+
+  const [products, setProducts] = useState([]);
+  const [myOrders, setMyOrders] = useState([]);
+  const [categories, setCategories] = useState([
+    'اشتراك البلس',
+    'الألعاب الرقمية',
+    'حسابات الستيم'
+  ]);
+  const [paymentMethods, setPaymentMethods] = useState([
+    { id: 'cliq', name: 'كليك (CliQ)', details: 'Alias: FOREVERSTORE — أرسل التحويل ثم تواصل على الواتساب مع إيميلك.' },
+    { id: 'rajhi', name: 'بنك الراجحي', details: 'تحويل بنكي لحساب بنك الراجحي — أرسل الإيصال وإيميلك عبر الواتساب لتأكيد الشحن فوراً.' }
+  ]);
+  const [siteTheme, setSiteTheme] = useState({
+    primaryColor: '#4f46e5',
+    accentColor: '#10b981',
+    bgColor: '#0c0f14'
+  });
+
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState('register');
+  const [emailInput, setEmailInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [confirmedBalanceLink, setConfirmedBalanceLink] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [lastSubmitTime, setLastSubmitTime] = useState(0);
+
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [purchasedOrder, setPurchasedOrder] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Auth init error:', err);
+      }
+    };
+    initAuth();
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) return;
+
+    const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+    const unsub = onSnapshot(
+      productsCol,
+      async (snapshot) => {
+        if (snapshot.empty) {
+          for (const prod of DEFAULT_PRODUCTS) {
+            await addDoc(productsCol, { ...prod, createdAt: Date.now() });
+          }
+        } else {
+          const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          setProducts(list);
+        }
+      },
+      (err) => console.error('Products snapshot error:', err)
+    );
+
+    const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+    const unsubSettings = onSnapshot(
+      settingsRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (Array.isArray(data.categories) && data.categories.length > 0) setCategories(data.categories);
+          if (Array.isArray(data.paymentMethods) && data.paymentMethods.length > 0) setPaymentMethods(data.paymentMethods);
+          if (data.theme) setSiteTheme((prev) => ({ ...prev, ...data.theme }));
+        }
+      },
+      (err) => console.error('Settings snapshot error:', err)
+    );
+
+    return () => {
+      unsub();
+      unsubSettings();
+    };
+  }, [authUser]);
+
+  useEffect(() => {
+    if (!authUser || authUser.isAnonymous) {
+      setUserProfile(null);
+      setMyOrders([]);
+      return;
+    }
+
+    const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', authUser.uid);
+    const unsubProfile = onSnapshot(profileRef, (snap) => {
+      setUserProfile(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+    });
+
+    const ordersCol = collection(db, 'artifacts', appId, 'users', authUser.uid, 'orders');
+    const unsubOrders = onSnapshot(ordersCol, (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setMyOrders(list);
+    });
+
+    return () => {
+      unsubProfile();
+      unsubOrders();
+    };
+  }, [authUser]);
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+
+    const now = Date.now();
+    if (now - lastSubmitTime < 1500) {
+      setAuthError('يرجى الانتظار قليلاً قبل المحاولة مجدداً.');
+      return;
+    }
+    setLastSubmitTime(now);
+
+    const cleanEmail = sanitizeInput(emailInput).toLowerCase();
+    const cleanPhone = sanitizeInput(phoneInput);
+
+    if (!isValidEmail(cleanEmail)) {
+      setAuthError('يرجى إدخال بريد إلكتروني صحيح.');
+      return;
+    }
+    if (passwordInput.length < 6) {
+      setAuthError('كلمة المرور يجب أن تكون 6 خانات على الأقل.');
+      return;
+    }
+    if (authMode === 'register') {
+      if (cleanPhone.length < 8) {
+        setAuthError('يرجى إدخال رقم واتساب صحيح.');
+        return;
+      }
+      if (passwordInput !== confirmPasswordInput) {
+        setAuthError('كلمتا المرور غير متطابقتين.');
+        return;
+      }
+      if (!confirmedBalanceLink) {
+        setAuthError('يرجى تأكيد ربط رصيدك بالإيميل ورقم الواتساب.');
+        return;
+      }
+    }
+
+    setAuthLoading(true);
+    try {
+      if (authMode === 'register') {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, passwordInput);
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', cred.user.uid), {
+          uid: cred.user.uid,
+          email: cleanEmail,
+          phone: cleanPhone,
+          balance: 0,
+          createdAt: Date.now()
+        });
+        showToast('تم إنشاء حسابك وربط محفظتك بنجاح!');
+      } else {
+        await signInWithEmailAndPassword(auth, cleanEmail, passwordInput);
+        showToast('تم تسجيل الدخول بنجاح!');
+      }
+      setShowAuthModal(false);
+      setPasswordInput('');
+      setConfirmPasswordInput('');
+      setConfirmedBalanceLink(false);
+    } catch (err) {
+      if (err.code === 'auth/email-already-in-use') {
+        setAuthError('هذا البريد مسجل مسبقاً، جرب تسجيل الدخول.');
+      } else {
+        setAuthError('بيانات الدخول غير صحيحة.');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    setActiveTab('store');
+    await signInAnonymously(auth);
+    showToast('تم تسجيل الخروج.');
+  };
+
+  const handlePurchase = async () => {
+    if (!authUser || authUser.isAnonymous || !userProfile) {
+      setSelectedProduct(null);
+      setAuthMode('register');
+      setShowAuthModal(true);
+      showToast('سجّل حسابك أولاً لحفظ مشترياتك ورصيدك.', 'error');
+      return;
+    }
+    if (!selectedProduct) return;
+    if ((userProfile.balance || 0) < selectedProduct.price) {
+      showToast('رصيدك الحالي غير كافٍ. اشحن رصيدك من صفحة شحن الرصيد.', 'error');
+      return;
+    }
+
+    setCheckoutLoading(true);
+    try {
+      const newBalance = Number(((userProfile.balance || 0) - selectedProduct.price).toFixed(2));
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', authUser.uid), {
+        balance: newBalance
+      });
+
+      const orderData = {
+        productId: selectedProduct.id,
+        productName: selectedProduct.name,
+        price: selectedProduct.price,
+        deliveryInfo: selectedProduct.deliveryInfo || 'سيتم التواصل معك فوراً عبر الواتساب.',
+        buyerEmail: userProfile.email,
+        buyerPhone: userProfile.phone,
+        status: 'مكتمل - تم التسليم',
+        createdAt: Date.now()
+      };
+
+      const orderRef = await addDoc(collection(db, 'artifacts', appId, 'users', authUser.uid, 'orders'), orderData);
+      setPurchasedOrder({ id: orderRef.id, ...orderData });
+      setSelectedProduct(null);
+      showToast('تم الشراء بنجاح!');
+    } catch {
+      showToast('تعذّر إتمام الطلب.', 'error');
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const groupedProducts = useMemo(() => {
+    const map = {};
+    categories.forEach((cat) => {
+      map[cat] = [];
+    });
+    products.forEach((prod) => {
+      const cat = prod.category || categories[0] || 'الألعاب الرقمية';
+      if (!map[cat]) map[cat] = [];
+      map[cat].push(prod);
+    });
+    return map;
+  }, [products, categories]);
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    showToast('تم النسخ!');
+  };
+
+  return (
+    <div dir="rtl" style={{ backgroundColor: siteTheme.bgColor }} className="min-h-screen text-slate-100 font-sans">
+      {toast && (
+        <div
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-5 py-3 rounded-xl shadow-2xl border text-sm font-medium ${
+            toast.type === 'error'
+              ? 'bg-red-950/90 border-red-700 text-red-200'
+              : 'bg-emerald-950/90 border-emerald-700 text-emerald-200'
+          }`}
+        >
+          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      <header className="sticky top-0 z-40 bg-[#0c0f14]/85 backdrop-blur-md border-b border-slate-800/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <button onClick={() => setActiveTab('store')} className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
+              <Gamepad2 className="w-5 h-5 text-white" />
+            </div>
+            <div className="text-right">
+              <div className="font-bold text-base text-white">Forever Store</div>
+              <div className="text-[11px] text-slate-400 -mt-0.5">تسليم فوري</div>
+            </div>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-800">
+            <button
+              onClick={() => setActiveTab('store')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium ${activeTab === 'store' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              المتجر
+            </button>
+            <button
+              onClick={() => setActiveTab('orders')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium ${activeTab === 'orders' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              مشترياتي ({myOrders.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('wallet')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium ${activeTab === 'wallet' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              شحن الرصيد
+            </button>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {authUser && !authUser.isAnonymous && userProfile ? (
+              <>
+                <button
+                  onClick={() => setActiveTab('wallet')}
+                  className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-3 py-1.5 rounded-xl text-sm font-semibold"
+                >
+                  <Wallet className="w-4 h-4" />
+                  <span>{Number(userProfile.balance || 0).toFixed(2)} د.أ</span>
+                </button>
+                <button onClick={handleLogout} className="p-2 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white">
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => {
+                  setAuthMode('register');
+                  setShowAuthModal(true);
+                }}
+                className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-medium"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>دخول / تسجيل</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="md:hidden flex items-center justify-around bg-slate-900/90 border-b border-slate-800 py-2 px-2 text-xs">
+        <button onClick={() => setActiveTab('store')} className={activeTab === 'store' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>المتجر</button>
+        <button onClick={() => setActiveTab('orders')} className={activeTab === 'orders' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>مشترياتي</button>
+        <button onClick={() => setActiveTab('wallet')} className={activeTab === 'wallet' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>شحن الرصيد</button>
+      </div>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        {activeTab === 'store' && (
+          <div className="space-y-10">
+            {Object.entries(groupedProducts).map(([categoryName, items]) => (
+              <section key={categoryName} className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: siteTheme.primaryColor }} />
+                    {categoryName}
+                  </h2>
+                  <span className="text-xs text-slate-400">{items.length} منتجات • اسحب يمين/يسار</span>
+                </div>
+
+                {items.length === 0 ? (
+                  <div className="bg-slate-900/40 border border-slate-800/70 rounded-2xl p-6 text-sm text-slate-500">
+                    لا توجد منتجات في هذا القسم حالياً.
+                  </div>
+                ) : (
+                  <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory">
+                    {items.map((product) => (
+                      <div
+                        key={product.id}
+                        className="min-w-[270px] max-w-[290px] shrink-0 snap-start bg-slate-900/75 border border-slate-800 hover:border-slate-600 rounded-2xl p-5 flex flex-col justify-between"
+                      >
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300">
+                              {categoryName}
+                            </span>
+                            {product.badge && (
+                              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-200">
+                                {product.badge}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-base font-bold text-white">{product.name}</h3>
+                          <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{product.description}</p>
+                        </div>
+
+                        <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between">
+                          <div>
+                            <div className="text-lg font-bold text-white">
+                              {product.price} <span className="text-xs font-normal text-slate-400">د.أ</span>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setSelectedProduct(product)}
+                            style={{ backgroundColor: siteTheme.primaryColor }}
+                            className="flex items-center gap-1.5 hover:opacity-90 text-white px-3.5 py-2 rounded-xl text-xs font-semibold"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            شراء
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'orders' && (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-white">مشترياتي ومعلومات التسليم</h2>
+            {!authUser || authUser.isAnonymous ? (
+              <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 text-center space-y-4">
+                <Lock className="w-10 h-10 text-slate-500 mx-auto" />
+                <p className="text-slate-300">سجّل دخولك لمشاهدة مشترياتك.</p>
+                <button onClick={() => setShowAuthModal(true)} className="bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm">
+                  تسجيل الدخول
+                </button>
+              </div>
+            ) : myOrders.length === 0 ? (
+              <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
+                لا توجد طلبات حتى الآن.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {myOrders.map((order) => (
+                  <div key={order.id} className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-white text-lg">{order.productName}</h3>
+                      <span className="text-xs bg-emerald-500/15 text-emerald-300 px-3 py-1 rounded-full">
+                        {order.status} • {order.price} د.أ
+                      </span>
+                    </div>
+                    <div className="bg-[#0c0f14] border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+                      <code className="text-sm text-emerald-300 break-all">{order.deliveryInfo}</code>
+                      <button onClick={() => copyToClipboard(order.deliveryInfo)} className="p-2 rounded-lg bg-slate-800 text-slate-300">
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'wallet' && (
+          <div className="max-w-2xl mx-auto space-y-6">
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-white">محفظة Forever Store</h2>
+                  <p className="text-sm text-slate-400">اشحن رصيدك واشترِ بضغطة زر واحدة</p>
+                </div>
+                <div className="text-left">
+                  <div className="text-xs text-slate-400">رصيدك الحالي</div>
+                  <div className="text-3xl font-bold text-emerald-400">
+                    {userProfile ? Number(userProfile.balance || 0).toFixed(2) : '0.00'} <span className="text-sm">د.أ</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-indigo-500/10 border border-indigo-500/25 rounded-xl p-4 text-sm text-indigo-200 space-y-1">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" />
+                  <span>عرض الشحن: اشحن واحصل على 5 دنانير بونص مجاناً!</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  يُضاف الرصيد مباشرة إلى حسابك المرتبط بإيميلك ورقم هاتفك فور تأكيد التحويل من الإدارة.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="font-semibold text-white text-sm">طرق الدفع المتاحة:</div>
+                <div className="grid grid-cols-1 gap-3">
+                  {paymentMethods.map((method) => (
+                    <div key={method.id} className="bg-[#0c0f14] border border-slate-800 rounded-xl p-4 space-y-1">
+                      <div className="font-bold text-white text-sm">{method.name}</div>
+                      <p className="text-xs text-slate-400 leading-relaxed">{method.details}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <a
+                href={`https://wa.me/962700000000?text=${encodeURIComponent(
+                  `مرحباً Forever Store، أرغب بشحن رصيدي.\nالإيميل: ${userProfile?.email || 'غير مسجل'}\nالهاتف: ${userProfile?.phone || 'غير مسجل'}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ backgroundColor: siteTheme.accentColor }}
+                className="w-full flex items-center justify-center gap-2 text-white py-3 rounded-xl font-semibold"
+              >
+                <MessageCircle className="w-5 h-5" />
+                إرسال تأكيد التحويل عبر الواتساب
+              </a>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {showAuthModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 space-y-5 relative">
+            <button onClick={() => setShowAuthModal(false)} className="absolute left-4 top-4 text-slate-400 hover:text-white">
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-bold text-white">
+              {authMode === 'register' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}
+            </h3>
+            {authError && (
+              <div className="bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl">{authError}</div>
+            )}
+            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              <input
+                type="email"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="البريد الإلكتروني"
+                className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white"
+              />
+              {authMode === 'register' && (
+                <input
+                  type="tel"
+                  required
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  placeholder="رقم الواتساب"
+                  className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white"
+                />
+              )}
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="كلمة المرور"
+                  className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white"
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {authMode === 'register' && (
+                <>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={confirmPasswordInput}
+                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                    placeholder="تأكيد كلمة المرور"
+                    className="w-full bg-[#0c0f14] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white"
+                  />
+                  <label className="flex items-start gap-2.5 bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl cursor-pointer text-xs text-amber-200">
+                    <input
+                      type="checkbox"
+                      checked={confirmedBalanceLink}
+                      onChange={(e) => setConfirmedBalanceLink(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>أؤكد أن رصيدي ومشترياتي ستكون مرتبطة بهذا الإيميل ورقم الواتساب بشكل دائم.</span>
+                  </label>
+                </>
+              )}
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+              >
+                {authLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : authMode === 'register' ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+                <span>{authMode === 'register' ? 'إنشاء الحساب' : 'دخول'}</span>
+              </button>
+            </form>
+            <div className="text-center text-xs text-slate-400">
+              {authMode === 'register' ? (
+                <button onClick={() => setAuthMode('login')} className="text-indigo-400 hover:underline">عندي حساب — تسجيل الدخول</button>
+              ) : (
+                <button onClick={() => setAuthMode('register')} className="text-indigo-400 hover:underline">مستخدم جديد — إنشاء حساب</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 space-y-5 relative">
+            <button onClick={() => setSelectedProduct(null)} className="absolute left-4 top-4 text-slate-400 hover:text-white">
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-lg font-bold text-white">تأكيد الطلب</h3>
+            <div className="bg-[#0c0f14] border border-slate-800 rounded-xl p-4 space-y-2 text-sm">
+              <div className="font-bold text-white">{selectedProduct.name}</div>
+              <div className="text-emerald-400 font-bold">{selectedProduct.price} د.أ</div>
+            </div>
+            <button
+              onClick={handlePurchase}
+              disabled={checkoutLoading}
+              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
+            >
+              {checkoutLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              <span>تأكيد الشراء</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {purchasedOrder && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-md p-6 space-y-5 text-center">
+            <h3 className="text-xl font-bold text-white">مبروك! تم الشراء بنجاح</h3>
+            <div className="bg-[#0c0f14] border border-slate-700 rounded-xl p-4 text-right flex items-center justify-between gap-2">
+              <code className="text-sm text-emerald-300 break-all">{purchasedOrder.deliveryInfo}</code>
+              <button onClick={() => copyToClipboard(purchasedOrder.deliveryInfo)} className="p-2 rounded-lg bg-slate-800 text-slate-300">
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
+            <button onClick={() => setPurchasedOrder(null)} className="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-semibold">
+              إغلاق
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
