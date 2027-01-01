@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function admin() { return signedIn() && request.auth.token.email_verified == true && request.auth.token.email == 'needsyouw@gmail.com'; }
+
+    match /artifacts/forever-store-xyz/public/data/products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if admin();
+    }
+    match /artifacts/forever-store-xyz/public/data/settings/{settingId} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    match /artifacts/forever-store-xyz/public/data/profiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+    match /artifacts/forever-store-xyz/public/data/topups/{requestId} {
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+    match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
