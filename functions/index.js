@@ -180,3 +180,12 @@ exports.saveStoreSettings = onCall(async (request) => {
   }, { merge: true });
   return { success: true };
 });
+
+exports.getProductForAdmin = onCall(async (request) => {
+  requireAdmin(request);
+  const id = String(request.data?.id || "");
+  if (!id) throw new HttpsError("invalid-argument", "معرّف المنتج مطلوب.");
+  const [product, secret] = await Promise.all([productRef(id).get(), secretRef(id).get()]);
+  if (!product.exists) throw new HttpsError("not-found", "المنتج غير موجود.");
+  return { id, ...product.data(), deliveryInfo: secret.exists ? secret.data().deliveryInfo || "" : product.data().deliveryInfo || "" };
+});
