@@ -15,7 +15,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const APP_ID = 'forever-store-xyz';
-const productsRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'products');
+const productsRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'catalog');
 const ordersPath = (uid) => collection(db, 'artifacts', APP_ID, 'users', uid, 'orders');
 const adminEmail = 'needsyouw@gmail.com';
 
