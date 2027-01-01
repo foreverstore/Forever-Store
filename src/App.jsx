@@ -100,7 +100,7 @@ export default function App() {
   const [topupProof, setTopupProof] = useState('');
   const [topupBusy, setTopupBusy] = useState(false);
   const [adminBusy, setAdminBusy] = useState(false);
-  const [adminProduct, setAdminProduct] = useState({ name:'', category:'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
+  const [adminProduct, setAdminProduct] = useState({ id:'', name:'', category:'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
   const [story, setStory] = useState('');
   const [categoryDraft, setCategoryDraft] = useState('');
   const [topupRequests, setTopupRequests] = useState([]);
@@ -303,9 +303,15 @@ export default function App() {
     setAdminBusy(true);
     try {
       await httpsCallable(functions, 'saveProduct')({ ...adminProduct, price: Number(adminProduct.price) });
-      setAdminProduct({ name:'', category:categories[0] || 'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
+      setAdminProduct({ id:'', name:'', category:categories[0] || 'الألعاب الرقمية', price:'', description:'', deliveryInfo:'', badge:'' });
       showToast('تم حفظ المنتج وبيانات تسليمه بشكل خاص.');
     } catch (err) { showToast(err?.message || 'تعذر حفظ المنتج.', 'error'); }
+    finally { setAdminBusy(false); }
+  };
+  const editAdminProduct = async (id) => {
+    setAdminBusy(true);
+    try { const result = await httpsCallable(functions, 'getProductForAdmin')({ id }); const p=result.data; setAdminProduct({ id:p.id, name:p.name || '', category:p.category || '', price:String(p.price || ''), description:p.description || '', deliveryInfo:p.deliveryInfo || '', badge:p.badge || '' }); showToast('تم تحميل بيانات المنتج للتعديل.'); }
+    catch (err) { showToast(err?.message || 'تعذر تحميل المنتج.', 'error'); }
     finally { setAdminBusy(false); }
   };
   const migrateSecrets = async () => {
@@ -466,7 +472,10 @@ export default function App() {
               </form>
             </div>
             <div className="border-t border-slate-700 pt-5 space-y-3">
-              <h3 className="text-lg font-bold">إضافة منتج</h3>
+              <h3 className="text-lg font-bold">{adminProduct.id ? 'تعديل المنتج' : 'إضافة منتج'}</h3>
+              <div className="space-y-2"><p className="text-sm text-slate-400">المنتجات الحالية — اختر منتجاً لتعديله:</p>
+                {products.map(p => <button type="button" key={p.id} onClick={() => editAdminProduct(p.id)} className="block w-full text-right rounded-lg bg-slate-800 px-3 py-2 text-sm">{p.name} · {p.price} د.أ</button>)}
+              </div>
               <form onSubmit={saveAdminProduct} className="grid gap-3">
                 <input required placeholder="اسم المنتج" value={adminProduct.name} onChange={e=>setAdminProduct({...adminProduct,name:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
                 <input required placeholder="القسم" value={adminProduct.category} onChange={e=>setAdminProduct({...adminProduct,category:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
@@ -474,8 +483,9 @@ export default function App() {
                 <input placeholder="شارة المنتج (اختياري)" value={adminProduct.badge} onChange={e=>setAdminProduct({...adminProduct,badge:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
                 <textarea placeholder="وصف المنتج" value={adminProduct.description} onChange={e=>setAdminProduct({...adminProduct,description:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
                 <textarea required placeholder="بيانات التسليم السرية (تظهر للمشتري فقط)" value={adminProduct.deliveryInfo} onChange={e=>setAdminProduct({...adminProduct,deliveryInfo:e.target.value})} className="rounded-lg bg-slate-800 p-3"/>
-                <button disabled={adminBusy} className="rounded-lg bg-indigo-600 p-3 font-semibold">{adminBusy ? 'جارٍ الحفظ...' : 'حفظ المنتج'}</button>
+                <button disabled={adminBusy} className="rounded-lg bg-indigo-600 p-3 font-semibold">{adminBusy ? 'جارٍ الحفظ...' : adminProduct.id ? 'حفظ التعديلات' : 'حفظ المنتج'}</button>
               </form>
+              {adminProduct.id && <button type="button" onClick={() => setAdminProduct({id:'',name:'',category:categories[0] || '',price:'',description:'',deliveryInfo:'',badge:''})} className="text-sm text-slate-400 underline">إلغاء التعديل / منتج جديد</button>}
               <button disabled={adminBusy} onClick={migrateSecrets} className="rounded-lg border border-amber-500/50 px-4 py-3 text-amber-300">حماية بيانات تسليم المنتجات القديمة</button>
             </div>
           </section>
