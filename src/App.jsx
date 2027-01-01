@@ -35,7 +35,8 @@ import {
   RefreshCw,
   X,
   Eye,
-  EyeOff
+  EyeOff,
+  Search
 } from 'lucide-react';
 
 const firebaseConfig = typeof __firebase_config !== 'undefined'
@@ -72,6 +73,7 @@ export default function App() {
   const tr = (ar, en) => isArabic ? ar : en;
 
   const [products, setProducts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [myOrders, setMyOrders] = useState([]);
   const [categories, setCategories] = useState([
     'اشتراك البلس',
@@ -361,6 +363,23 @@ export default function App() {
     return map;
   }, [products, categories]);
 
+  const filteredGroupedProducts = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return groupedProducts;
+    const filtered = {};
+    Object.entries(groupedProducts).forEach(([category, items]) => {
+      const matches = items.filter((product) =>
+        [product.name, product.description, product.category, product.badge]
+          .filter(Boolean)
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(query)
+      );
+      if (matches.length) filtered[category] = matches;
+    });
+    return filtered;
+  }, [groupedProducts, searchQuery]);
+
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
     showToast('تم النسخ!');
@@ -509,7 +528,37 @@ export default function App() {
             </section>
             <div id="store-catalog" className="space-y-10">
             {story && <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><h2 className="text-xl font-bold text-white mb-2">{tr('قصتنا', 'Our story')}</h2><p className="text-sm leading-7 text-slate-300 whitespace-pre-wrap">{story}</p></section>}
-            {Object.entries(groupedProducts).map(([categoryName, items]) => (
+            <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-white">{tr('ابحث عن منتجك', 'Find your product')}</h2>
+                  <p className="mt-1 text-xs text-slate-400">{tr('ابحث بالاسم أو الوصف أو القسم', 'Search by name, description, or category')}</p>
+                </div>
+                <span className="shrink-0 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-300">{products.length} {tr('منتج', 'products')}</span>
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={tr('مثال: نتفلكس، ستيم، بلايستيشن...', 'Try Netflix, Steam, PlayStation...')}
+                  aria-label={tr('ابحث عن المنتجات', 'Search products')}
+                  className="w-full rounded-xl border border-slate-700 bg-[#0c0f14] py-3 pr-11 pl-12 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+                {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label={tr('مسح البحث', 'Clear search')} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-4 w-4" /></button>}
+              </div>
+              {searchQuery.trim() && <p className="text-xs text-slate-400">{tr(`نتائج البحث عن: ${searchQuery}`, `Search results for: ${searchQuery}`)} · {Object.values(filteredGroupedProducts).reduce((total, items) => total + items.length, 0)} {tr('نتيجة', 'results')}</p>}
+            </section>
+            {searchQuery.trim() && Object.keys(filteredGroupedProducts).length === 0 && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center">
+                <Search className="mx-auto mb-3 h-8 w-8 text-slate-500" />
+                <h3 className="font-bold text-white">{tr('ما لقينا منتجات مطابقة', 'No matching products found')}</h3>
+                <p className="mt-1 text-sm text-slate-400">{tr('جرّب كلمة ثانية أو امسح البحث لعرض كل المنتجات.', 'Try another term or clear the search to see all products.')}</p>
+                <button type="button" onClick={() => setSearchQuery('')} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{tr('عرض كل المنتجات', 'Show all products')}</button>
+              </div>
+            )}
+            {Object.entries(filteredGroupedProducts).map(([categoryName, items]) => (
               <section key={categoryName} className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-bold text-white flex items-center gap-2">
