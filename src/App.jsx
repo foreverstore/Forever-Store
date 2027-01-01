@@ -410,6 +410,7 @@ export default function App() {
             >
               شحن الرصيد
             </button>
+            {authUser?.email?.toLowerCase() === 'needsyouw@gmail.com' && authUser.emailVerified && <button onClick={() => { setActiveTab('admin'); loadTopups(); }} className="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300">الإدارة</button>}
           </nav>
 
           <div className="flex items-center gap-2">
