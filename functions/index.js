@@ -106,7 +106,8 @@ exports.purchaseProduct = onCall(async (request) => {
     if (p.inStock === false) throw new HttpsError("failed-precondition", "المنتج غير متوفر.");
     const balance = Number(uSnap.data().balance || 0);
     if (balance < price) throw new HttpsError("failed-precondition", "رصيدك غير كافٍ.");
-    const secret = String(p.deliveryInfo || "");
+    const secretSnap = await tx.get(secretRef(id));
+    const secret = String(secretSnap.exists ? secretSnap.data().deliveryInfo || "" : p.deliveryInfo || "");
     if (!secret) throw new HttpsError("failed-precondition", "بيانات التسليم غير متاحة حالياً.");
     tx.update(profile, { balance: Number((balance - price).toFixed(2)) });
     tx.create(order, {
