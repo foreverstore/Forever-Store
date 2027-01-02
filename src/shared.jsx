@@ -39,6 +39,7 @@ export function Layout({ page, session, children }) {
         <a className="logo" href={base}><span>FS</span>Forever Store</a>
         <a className="balance" href={base + 'wallet/'}>{session.user ? money(session.wallet?.balance) : 'دخول'}</a>
       </header>
+      {session.user?.email === 'needsyouw@gmail.com' && <a className="btn" href={base + 'admin/'}>لوحة الإدارة</a>}
       <main>{children}</main>
       <nav className="bottom">
         {links.map(([k, t, href, icon]) => <a key={k} href={href} className={page === k ? 'on' : ''}><i>{icon}</i>{t}</a>)}
