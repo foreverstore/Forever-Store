@@ -8,7 +8,7 @@ export default function Settings({ db, root, notify, section = 'all' }) {
 
   useEffect(() => {
     getDoc(ref)
-      .then((d) => setS({ name: 'Forever Store', heroTitle: '', heroText: '', banner: '', logo: '', color: '#14b8a6', notice: '', instagram: '', payments: [], contacts: [], ...d.data(), policies: d.data()?.policies || Array.from({ length: 6 }, () => ({ title: '', content: '' })) }))
+      .then((d) => setS({ name: 'Forever Store', heroTitle: '', heroText: '', banner: '', logo: '', color: '#14b8a6', notice: '', instagram: '', payments: [], contacts: [], orderCount: 500, customerCount: 365, ...d.data(), policies: d.data()?.policies || Array.from({ length: 6 }, () => ({ title: '', content: '' })) }))
       .catch(() => notify('تعذر تحميل الإعدادات.'));
   }, []);
 
