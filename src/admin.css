@@ -3,3 +3,4 @@
 .admin-shell .admin-tabs button{background:#fff;color:#555d4d;border:1px solid #dfe2d8}.admin-shell .admin-tabs button.active{background:#292e25;color:#fff}.admin-panel input[type=color]{height:44px;padding:4px}
 
 .upload{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:11px;color:#6f7569;margin:6px 0}.upload>span{width:100%}.upload img{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #e0e3da}.upload-btn{display:inline-block!important;background:#292e25;color:#fff!important;border-radius:8px;padding:11px 18px;font-size:13px!important;cursor:pointer}.thumb{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.sold{color:#b3382c}.free{color:#2f7d4a}.admin-panel textarea[readonly]{background:#eeefea}
