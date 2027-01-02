@@ -59,11 +59,12 @@ export default function Settings({ db, root, notify, section = 'all' }) {
           <p className="policy-hint">ست خانات فارغة. اكتب عنوان كل تبويب ومحتواه، واترك أي خانة لا تريد عرضها فارغة.</p>
           {(s.policies || []).map((p, i) => (
             <div className="policy-editor" key={i}>
-              <h3>الخانة {i + 1}</h3>
+              <div className="settings-row"><h3>الخانة {i + 1}</h3><button type="button" className="danger" onClick={() => set('policies', s.policies.filter((_, j) => j !== i))}>حذف التبويب</button></div>
               <label>عنوان التبويب<input value={p.title || ''} placeholder="اكتب العنوان بنفسك" onChange={(e) => updatePolicy(i, 'title', e.target.value)} /></label>
               <label>المحتوى<textarea rows={7} value={p.content || ''} placeholder="اكتب النص الذي تريد أن يقرأه العميل" onChange={(e) => updatePolicy(i, 'content', e.target.value)} /></label>
             </div>
           ))}
+          {s.policies.length < 6 && <button type="button" className="admin-ghost" onClick={() => set('policies', [...s.policies, { title: '', content: '' }])}>+ إضافة تبويب ({s.policies.length}/6)</button>}
         </section>
         <button>حفظ التبويبات</button>
       </form>
