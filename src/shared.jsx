@@ -59,6 +59,7 @@ export function Layout({ page, session, children }) {
       {settings.notice && <p className="box">{settings.notice}</p>}
       <main>{children}</main>
       <footer>
+        <a className="policy-footer-link" href={base + 'terms/'}>الشروط والتبويبات</a>
         {(settings.contacts || []).filter((c) => c.number).map((c, i) => (
           <a key={i} className="social wa" href={waLink(c.number)} target="_blank" rel="noopener noreferrer" aria-label={c.label || 'واتساب'}><FaWhatsapp /></a>
         ))}
