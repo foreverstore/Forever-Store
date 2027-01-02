@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import ImageUpload from './ImageUpload.jsx';
 
-export default function Settings({ db, root, notify }) {
+export default function Settings({ db, root, notify, section = 'all' }) {
   const [s, setS] = useState(null);
   const ref = doc(db, ...root, 'public', 'data', 'settings', 'store');
 
   useEffect(() => {
     getDoc(ref)
-      .then((d) => setS({ name: 'Forever Store', heroTitle: '', heroText: '', banner: '', logo: '', color: '#14b8a6', notice: '', instagram: '', payments: [], contacts: [], ...d.data() }))
+      .then((d) => setS({ name: 'Forever Store', heroTitle: '', heroText: '', banner: '', logo: '', color: '#14b8a6', notice: '', instagram: '', payments: [], contacts: [], ...d.data(), policies: Array.from({ length: 6 }, (_, i) => d.data()?.policies?.[i] || { title: '', content: '' }) }))
       .catch(() => notify('تعذر تحميل الإعدادات.'));
   }, []);
 
@@ -39,6 +39,8 @@ export default function Settings({ db, root, notify }) {
     );
   }
 
+  const updatePolicy = (index, key, value) => set('policies', (s.policies || []).map((p, i) => i === index ? { ...p, [key]: value } : p));
+
   async function save(e) {
     e.preventDefault();
     try {
@@ -47,6 +49,25 @@ export default function Settings({ db, root, notify }) {
     } catch {
       notify('صلاحيات Firestore رفضت الحفظ.');
     }
+  }
+
+  if (section === 'policies') {
+    return (
+      <form onSubmit={save}>
+        <section className="admin-panel">
+          <h2>الشروط والتبويبات</h2>
+          <p className="policy-hint">ست خانات فارغة. اكتب عنوان كل تبويب ومحتواه، واترك أي خانة لا تريد عرضها فارغة.</p>
+          {(s.policies || []).map((p, i) => (
+            <div className="policy-editor" key={i}>
+              <h3>الخانة {i + 1}</h3>
+              <label>عنوان التبويب<input value={p.title || ''} placeholder="اكتب العنوان بنفسك" onChange={(e) => updatePolicy(i, 'title', e.target.value)} /></label>
+              <label>المحتوى<textarea rows={7} value={p.content || ''} placeholder="اكتب النص الذي تريد أن يقرأه العميل" onChange={(e) => updatePolicy(i, 'content', e.target.value)} /></label>
+            </div>
+          ))}
+        </section>
+        <button>حفظ التبويبات</button>
+      </form>
+    );
   }
 
   return (
