@@ -52,7 +52,7 @@ export function Layout({ page, session, children }) {
         <a className="logo" href={base}><span>FS</span>{settings.name || 'Forever Store'}</a>
         <a className="balance" href={base + 'wallet/'}>{session.user ? money(session.wallet?.balance) : 'دخول'}</a>
       </header>
-      {session.user?.email === 'needsyouw@gmail.com' && <a className="btn" href={base + 'admin/'}>لوحة الإدارة</a>}
+      {session.user?.email === 'needsyouw@gmail.com' && session.user.emailVerified && <a className="btn" href={base + 'admin/'}>لوحة الإدارة</a>}
       {settings.notice && <p className="box">{settings.notice}</p>}
       <main>{children}</main>
       <footer>
