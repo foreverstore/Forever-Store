@@ -3,6 +3,16 @@ import { collection, doc, onSnapshot, runTransaction, serverTimestamp } from 'fi
 import { db, ROOT, money, fils, walletRef, useSession, useSettings, Layout } from './shared.jsx';
 
 const stockLeft = (p) => (p.total || 0) - (p.sold || 0);
+const saving = (p) => (p.originalPrice > p.price ? Number((p.originalPrice - p.price).toFixed(2)) : 0);
+
+function Price({ p }) {
+  return (
+    <span className="prices">
+      <b>{money(p.price)}</b>
+      {saving(p) > 0 && <><s>{money(p.originalPrice)}</s><em>🔥 وفّر {saving(p)} د.أ</em></>}
+    </span>
+  );
+}
 
 export default function App() {
   const session = useSession();
@@ -51,26 +61,35 @@ export default function App() {
     <Layout page="store" session={session}>
       <section className="hero">{settings.banner && <img src={settings.banner} alt="" />}<h1>{settings.heroTitle || 'ألعابك واشتراكاتك بتسليم فوري'}</h1><p>{settings.heroText || 'اشحن محفظتك، اختار، واستلم مباشرة.'}</p></section>
       <input placeholder="ابحث عن لعبة أو اشتراك…" value={search} onChange={(e) => setSearch(e.target.value)} />
-      <div className="chips">{cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
+      <div className="chips">{cats.length > 2 && cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
       {products === null && <p className="empty">جاري التحميل…</p>}
       {products && !visible.length && <p className="empty">ما في منتجات حالياً.</p>}
-      <div className="grid">
-        {visible.map((p) => (
-          <button key={p.id} className="card" onClick={() => { setSelected(p); setMsg(''); }}>
-            {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" /> : <div className="ph">FS</div>}
-            <small>{p.category}</small>
-            <b>{p.name}</b>
-            <span>{stockLeft(p) > 0 ? money(p.price) : 'نفد'}</span>
-          </button>
-        ))}
-      </div>
+      {cats.slice(1).filter((c) => visible.some((p) => p.category === c)).map((c) => {
+        const items = visible.filter((p) => p.category === c);
+        return (
+          <section key={c}>
+            <div className="head"><h2>{c}</h2>{items.length > 2 && <small>اسحب ←</small>}</div>
+            <div className="row">
+              {items.map((p) => (
+                <button key={p.id} className={'card' + (stockLeft(p) > 0 ? '' : ' out')} onClick={() => { setSelected(p); setMsg(''); }}>
+                  {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" /> : <div className="ph">🎮</div>}
+                  {stockLeft(p) <= 0 && <i>نفدت</i>}
+                  <strong>{p.name}</strong>
+                  <Price p={p} />
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
       {msg && !selected && <p className="empty">{msg}</p>}
       {selected && (
         <div className="sheet" onClick={() => setSelected(null)}>
           <div className="box" onClick={(e) => e.stopPropagation()}>
+            {selected.imageUrl && <img className="detail" src={selected.imageUrl} alt="" />}
             <h2>{selected.name}</h2>
             <p className="desc">{selected.description}</p>
-            <b className="price">{money(selected.price)}</b>
+            <Price p={selected} />
             <button className="btn" disabled={busy || stockLeft(selected) <= 0} onClick={buy}>{stockLeft(selected) > 0 ? 'شراء فوري' : 'نفدت الكمية'}</button>
             {msg && <p>{msg}</p>}
             <button className="link" onClick={() => setSelected(null)}>إغلاق</button>

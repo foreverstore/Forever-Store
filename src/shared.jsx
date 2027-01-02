@@ -49,7 +49,7 @@ export function Layout({ page, session, children }) {
   return (
     <div className="shop">
       <header className="bar">
-        <a className="logo" href={base}><span>FS</span>{settings.name || 'Forever Store'}</a>
+        <a className="logo" href={base}>{settings.logo ? <img src={settings.logo} alt="" /> : <span>FS</span>}{settings.name || 'Forever Store'}</a>
         <a className="balance" href={base + 'wallet/'}>{session.user ? money(session.wallet?.balance) : 'دخول'}</a>
       </header>
       {session.user?.email === 'needsyouw@gmail.com' && session.user.emailVerified && <a className="btn" href={base + 'admin/'}>لوحة الإدارة</a>}
