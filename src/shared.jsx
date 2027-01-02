@@ -14,6 +14,15 @@ export const fils = (n) => Math.round(Number(n || 0) * 1000);
 export const walletRef = (uid) => doc(db, ...ROOT, 'wallets', uid);
 export const ordersRef = (uid) => collection(db, ...ROOT, 'users', uid, 'orders');
 
+export function useSettings() {
+  const [settings, setSettings] = useState({});
+  useEffect(() => onSnapshot(doc(db, ...ROOT, 'public', 'data', 'settings', 'store'), (s) => setSettings(s.data() || {}), () => {}), []);
+  return settings;
+}
+
+// 07XXXXXXXX → 9627XXXXXXXX
+export const waLink = (number, text = '') => `https://wa.me/${String(number || '').replace(/\D/g, '').replace(/^00/, '').replace(/^07/, '9627')}${text && '?text=' + encodeURIComponent(text)}`;
+
 // undefined = لسا بيحمّل
 export function useSession() {
   const [user, setUser] = useState(undefined);
@@ -31,16 +40,25 @@ export function useSession() {
 }
 
 export function Layout({ page, session, children }) {
+  const settings = useSettings();
+  useEffect(() => {
+    if (/^#[0-9a-f]{6}$/i.test(settings.color || '')) document.documentElement.style.setProperty('--accent', settings.color);
+  }, [settings.color]);
   const base = page === 'store' ? './' : '../';
   const links = [['store', 'الرئيسية', base, '⌂'], ['wallet', 'المحفظة', base + 'wallet/', '◈'], ['orders', 'مشترياتي', base + 'orders/', '▤']];
   return (
     <div className="shop">
       <header className="bar">
-        <a className="logo" href={base}><span>FS</span>Forever Store</a>
+        <a className="logo" href={base}><span>FS</span>{settings.name || 'Forever Store'}</a>
         <a className="balance" href={base + 'wallet/'}>{session.user ? money(session.wallet?.balance) : 'دخول'}</a>
       </header>
       {session.user?.email === 'needsyouw@gmail.com' && <a className="btn" href={base + 'admin/'}>لوحة الإدارة</a>}
+      {settings.notice && <p className="box">{settings.notice}</p>}
       <main>{children}</main>
+      <footer>
+        {(settings.contacts || []).filter((c) => c.number).map((c, i) => <a key={i} href={waLink(c.number)} target="_blank" rel="noopener noreferrer">{c.label || 'واتساب'}: <bdi>{c.number}</bdi></a>)}
+        {settings.instagram && <a href={'https://instagram.com/' + encodeURIComponent(settings.instagram.replace('@', ''))} target="_blank" rel="noopener noreferrer">Instagram</a>}
+      </footer>
       <nav className="bottom">
         {links.map(([k, t, href, icon]) => <a key={k} href={href} className={page === k ? 'on' : ''}><i>{icon}</i>{t}</a>)}
       </nav>

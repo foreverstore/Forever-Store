@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { db, ROOT, money, fils, walletRef, useSession, Layout } from './shared.jsx';
+import { db, ROOT, money, fils, walletRef, useSession, useSettings, Layout } from './shared.jsx';
 
 const stockLeft = (p) => (p.total || 0) - (p.sold || 0);
 
 export default function App() {
   const session = useSession();
+  const settings = useSettings();
   const [products, setProducts] = useState(null);
   const [cat, setCat] = useState('الكل');
   const [search, setSearch] = useState('');
@@ -48,7 +49,7 @@ export default function App() {
 
   return (
     <Layout page="store" session={session}>
-      <section className="hero"><h1>ألعابك واشتراكاتك<br />تسليم فوري</h1><p>اشحن محفظتك، اختار، واستلم مباشرة.</p></section>
+      <section className="hero">{settings.banner && <img src={settings.banner} alt="" />}<h1>{settings.heroTitle || 'ألعابك واشتراكاتك بتسليم فوري'}</h1><p>{settings.heroText || 'اشحن محفظتك، اختار، واستلم مباشرة.'}</p></section>
       <input placeholder="ابحث عن لعبة أو اشتراك…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="chips">{cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
       {products === null && <p className="empty">جاري التحميل…</p>}
