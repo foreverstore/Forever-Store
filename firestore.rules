@@ -1,19 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function signedIn(){return request.auth!=null&&request.auth.token.firebase.sign_in_provider!='anonymous';}
+  function signedIn(){return request.auth!=null&&request.auth.token.firebase.sign_in_provider=='password';}
   function admin(){return signedIn()&&request.auth.token.email_verified==true&&request.auth.token.email=='needsyouw@gmail.com';}
   function fils(x){return math.round(x*1000);}
   function orderPath(id){return /databases/$(database)/documents/artifacts/forever-store-xyz/users/$(request.auth.uid)/orders/$(id);}
   function productPath(id){return /databases/$(database)/documents/artifacts/forever-store-xyz/public/data/catalog/$(id);}
   function walletPath(){return /databases/$(database)/documents/artifacts/forever-store-xyz/wallets/$(request.auth.uid);}
+  function validProduct(){let p=request.resource.data;return p.name is string&&p.name.size()>0&&p.name.size()<=120&&p.price is number&&p.price>0&&p.price<=10000;}
   // طلب جديد بنفس العملية، مش طلب قديم
   function newOrder(id){return !exists(orderPath(id))&&existsAfter(orderPath(id));}
 
   match /artifacts/forever-store-xyz/public/data/catalog/{productId}{
    allow read:if true;
-   allow create,delete:if admin();
-   allow update:if admin()||(signedIn()
+   allow create:if admin()&&validProduct();
+   allow delete:if admin();
+   allow update:if (admin()&&validProduct())||(signedIn()
     &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold','lastOrder'])
     &&request.resource.data.sold==resource.data.get('sold',0)+1
     &&newOrder(request.resource.data.lastOrder)
@@ -22,10 +24,11 @@ service cloud.firestore {
    // الحسابات والأكواد: بس اللي دفع حق القطعة نفسها بيقرأها
    match /stock/{n}{
     allow read:if admin()||(signedIn()&&exists(orderPath(productId+'_'+n)));
-    allow write:if admin();
+    allow create,update:if admin()&&request.resource.data.keys().hasOnly(['secret'])&&request.resource.data.secret is string&&request.resource.data.secret.size()<=5000;
+    allow delete:if admin();
    }
   }
-  match /artifacts/forever-store-xyz/public/data/settings/{settingId}{allow read:if true;allow write:if admin();}
+  match /artifacts/forever-store-xyz/public/data/settings/{settingId}{allow read:if true;allow create,update:if admin()&&settingId in ['store','payment'];}
   match /artifacts/forever-store-xyz/wallets/{uid}{
    allow get:if admin()||(signedIn()&&request.auth.uid==uid);
    allow list:if admin();
@@ -33,7 +36,10 @@ service cloud.firestore {
     &&request.resource.data.keys().hasOnly(['email','balance','createdAt'])
     &&request.resource.data.email==request.auth.token.email
     &&request.resource.data.balance==0;
-   allow update:if admin()||(signedIn()&&request.auth.uid==uid
+   allow update:if (admin()
+      &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance'])
+      &&request.resource.data.balance is number&&request.resource.data.balance>=0&&request.resource.data.balance<=100000)
+    ||(signedIn()&&request.auth.uid==uid
     &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastOrder','lastBuyAt'])
     &&request.resource.data.lastBuyAt==request.time
     &&(!('lastBuyAt' in resource.data)||request.time>resource.data.lastBuyAt+duration.value(5,'s'))
@@ -41,7 +47,10 @@ service cloud.firestore {
     &&fils(request.resource.data.balance)==fils(resource.data.balance)-fils(getAfter(orderPath(request.resource.data.lastOrder)).data.price)
     &&request.resource.data.balance>=0);
   }
-  match /artifacts/forever-store-xyz/topups/{id}{allow read,create:if admin();}
+  match /artifacts/forever-store-xyz/topups/{id}{
+   allow read:if admin();
+   allow create:if admin()&&request.resource.data.keys().hasOnly(['uid','amount','createdAt'])&&request.resource.data.amount is number&&request.resource.data.createdAt==request.time;
+  }
   match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId}{
    allow read:if admin()||(signedIn()&&request.auth.uid==uid);
    allow create:if signedIn()&&request.auth.uid==uid
@@ -61,5 +70,7 @@ service cloud.firestore {
    allow delete:if admin();
   }
   match /{path=**}/orders/{orderId}{allow read:if admin();}
+  // أي مسار ثاني مرفوض
+  match /{document=**}{allow read,write:if false;}
  }
 }
