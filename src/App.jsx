@@ -61,7 +61,7 @@ export default function App() {
   return (
     <Layout page="store" session={session}>
       <div className="welcome-line">نورت متجر <b>Forever</b> ✨</div>
-      <section className="store-stats"><CountUp value={settings.orderCount ?? 500} label="طلب تم إنجازه"/><CountUp value={settings.customerCount ?? 365} label="عميل وثق فينا"/></section>
+      <section className="store-stats"><CountUp value={Number(settings.orderCount) > 0 ? settings.orderCount : 500} label="طلب تم إنجازه"/><CountUp value={Number(settings.customerCount) > 0 ? settings.customerCount : 365} label="عميل وثق فينا"/></section>
       <section className="hero">{settings.banner && <img src={settings.banner} alt="" />}<h1>{settings.heroTitle || 'ألعابك واشتراكاتك بتسليم فوري'}</h1><p>{settings.heroText || 'اشحن محفظتك، اختار، واستلم مباشرة.'}</p></section>
       <input placeholder="ابحث عن لعبة أو اشتراك…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="chips">{cats.length > 2 && cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
