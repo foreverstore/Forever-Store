@@ -14,6 +14,7 @@ function Price({ p }) {
   );
 }
 
+function CountUp({value,label}){const target=Math.max(0,Number(value)||0);const [shown,setShown]=useState(0);useEffect(()=>{const start=Date.now();let frame;const tick=()=>{const p=Math.min(1,(Date.now()-start)/3000);setShown(Math.floor(target*(1-Math.pow(1-p,3))));if(p<1)frame=requestAnimationFrame(tick);};tick();return()=>cancelAnimationFrame(frame);},[target]);return <div className="stat-card"><strong>{shown.toLocaleString('en-US')}+</strong><span>{label}</span></div>;}
 export default function App() {
   const session = useSession();
   const settings = useSettings();
@@ -59,6 +60,8 @@ export default function App() {
 
   return (
     <Layout page="store" session={session}>
+      <div className="welcome-line">نورت متجر <b>Forever</b> ✨</div>
+      <section className="store-stats"><CountUp value={settings.orderCount} label="طلب تم إنجازه"/><CountUp value={settings.customerCount} label="عميل وثق فينا"/></section>
       <section className="hero">{settings.banner && <img src={settings.banner} alt="" />}<h1>{settings.heroTitle || 'ألعابك واشتراكاتك بتسليم فوري'}</h1><p>{settings.heroText || 'اشحن محفظتك، اختار، واستلم مباشرة.'}</p></section>
       <input placeholder="ابحث عن لعبة أو اشتراك…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="chips">{cats.length > 2 && cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>

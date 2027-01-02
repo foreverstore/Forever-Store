@@ -69,6 +69,22 @@ service cloud.firestore {
    allow update:if admin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);
    allow delete:if admin();
   }
+  match /artifacts/forever-store-xyz/public/data/reviews/{reviewId}{
+   allow read:if true;
+   allow create:if signedIn()&&!exists(/databases/$(database)/documents/artifacts/forever-store-xyz/public/data/reviews/$(reviewId))
+    &&reviewId==request.resource.data.orderId
+    &&exists(orderPath(reviewId))
+    &&get(orderPath(reviewId)).data.uid==request.auth.uid
+    &&exists(/databases/$(database)/documents/artifacts/forever-store-xyz/public/data/catalog/$(get(orderPath(reviewId)).data.productId)/stock/$(string(get(orderPath(reviewId)).data.n)))
+    &&request.resource.data.keys().hasOnly(['uid','orderId','customerName','rating','comment','productName','createdAt'])
+    &&request.resource.data.uid==request.auth.uid
+    &&request.resource.data.customerName is string&&request.resource.data.customerName.size()>0&&request.resource.data.customerName.size()<=50
+    &&request.resource.data.rating is int&&request.resource.data.rating>=1&&request.resource.data.rating<=5
+    &&request.resource.data.comment is string&&request.resource.data.comment.size()>0&&request.resource.data.comment.size()<=500
+    &&request.resource.data.productName is string&&request.resource.data.productName.size()<=120
+    &&request.resource.data.createdAt==request.time;
+   allow update,delete:if admin();
+  }
   match /{path=**}/orders/{orderId}{allow read:if admin();}
   // أي مسار ثاني مرفوض
   match /{document=**}{allow read,write:if false;}

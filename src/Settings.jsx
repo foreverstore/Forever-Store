@@ -34,7 +34,7 @@ export default function Settings({ db, root, notify, section = 'all' }) {
             <button type="button" className="danger" onClick={() => set(key, s[key].filter((_, j) => j !== i))}>حذف</button>
           </div>
         ))}
-        <button type="button" className="admin-ghost" onClick={() => set(key, [...s[key], { [first]: '', [second]: '' }])}>+ إضافة</button>
+        {s[key].length < 6 && <button type="button" className="admin-ghost" onClick={() => set(key, [...s[key], { [first]: '', [second]: '' }])}>+ إضافة</button>}
       </div>
     );
   }
@@ -72,6 +72,7 @@ export default function Settings({ db, root, notify, section = 'all' }) {
 
   return (
     <form onSubmit={save}>
+      <div className="admin-panel"><h2>إحصائيات المتجر</h2><p className="policy-hint">أدخل الأرقام الحقيقية فقط؛ تظهر بحركة عدّ تصاعدية مدتها 3 ثوانٍ.</p><label>عدد الطلبات المنجزة<input type="number" min="0" step="1" value={s.orderCount ?? 0} onChange={e=>set('orderCount',Math.max(0,Number(e.target.value)||0))}/></label><label>عدد العملاء<input type="number" min="0" step="1" value={s.customerCount ?? 0} onChange={e=>set('customerCount',Math.max(0,Number(e.target.value)||0))}/></label></div>
       <div className="admin-panel">
         <h2>الواجهة</h2>
         {text('name', 'اسم المتجر')}
