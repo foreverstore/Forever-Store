@@ -3,11 +3,63 @@ service cloud.firestore {
  match /databases/{database}/documents {
   function signedIn(){return request.auth!=null&&request.auth.token.firebase.sign_in_provider!='anonymous';}
   function admin(){return signedIn()&&request.auth.token.email_verified==true&&request.auth.token.email=='needsyouw@gmail.com';}
-  match /artifacts/forever-store-xyz/public/data/catalog/{productId}{allow read:if true;allow create,update:if admin()&&!('deliveryInfo'in request.resource.data);allow delete:if admin();}
-  match /artifacts/forever-store-xyz/public/data/settings/{settingId}{allow read:if true;allow create,update,delete:if admin();}
-  match /artifacts/forever-store-xyz/private/productSecrets/{productId}{allow read,write:if admin();}
-  match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId}{allow create:if signedIn()&&request.auth.uid==uid&&request.resource.data.uid==uid&&request.resource.data.kind=='store-order'&&request.resource.data.status=='بانتظار التحويل'&&request.resource.data.deliveryInfo==''&&request.resource.data.price is number&&request.resource.data.price>0&&request.resource.data.productName is string&&request.resource.data.customerName is string&&request.resource.data.phone is string;allow read:if(signedIn()&&request.auth.uid==uid)||admin();allow update:if admin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);allow delete:if admin();}
+  function fils(x){return math.round(x*1000);}
+  function orderPath(id){return /databases/$(database)/documents/artifacts/forever-store-xyz/users/$(request.auth.uid)/orders/$(id);}
+  function productPath(id){return /databases/$(database)/documents/artifacts/forever-store-xyz/public/data/catalog/$(id);}
+  function walletPath(){return /databases/$(database)/documents/artifacts/forever-store-xyz/wallets/$(request.auth.uid);}
+  // طلب جديد بنفس العملية، مش طلب قديم
+  function newOrder(id){return !exists(orderPath(id))&&existsAfter(orderPath(id));}
+
+  match /artifacts/forever-store-xyz/public/data/catalog/{productId}{
+   allow read:if true;
+   allow create,delete:if admin();
+   allow update:if admin()||(signedIn()
+    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold','lastOrder'])
+    &&request.resource.data.sold==resource.data.get('sold',0)+1
+    &&newOrder(request.resource.data.lastOrder)
+    &&getAfter(orderPath(request.resource.data.lastOrder)).data.productId==productId
+    &&getAfter(orderPath(request.resource.data.lastOrder)).data.n==resource.data.get('sold',0));
+   // الحسابات والأكواد: بس اللي دفع حق القطعة نفسها بيقرأها
+   match /stock/{n}{
+    allow read:if admin()||(signedIn()&&exists(orderPath(productId+'_'+n)));
+    allow write:if admin();
+   }
+  }
+  match /artifacts/forever-store-xyz/public/data/settings/{settingId}{allow read:if true;allow write:if admin();}
+  match /artifacts/forever-store-xyz/wallets/{uid}{
+   allow get:if admin()||(signedIn()&&request.auth.uid==uid);
+   allow list:if admin();
+   allow create:if signedIn()&&request.auth.uid==uid
+    &&request.resource.data.keys().hasOnly(['email','balance','createdAt'])
+    &&request.resource.data.email==request.auth.token.email
+    &&request.resource.data.balance==0;
+   allow update:if admin()||(signedIn()&&request.auth.uid==uid
+    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastOrder','lastBuyAt'])
+    &&request.resource.data.lastBuyAt==request.time
+    &&(!('lastBuyAt' in resource.data)||request.time>resource.data.lastBuyAt+duration.value(5,'s'))
+    &&newOrder(request.resource.data.lastOrder)
+    &&fils(request.resource.data.balance)==fils(resource.data.balance)-fils(getAfter(orderPath(request.resource.data.lastOrder)).data.price)
+    &&request.resource.data.balance>=0);
+  }
+  match /artifacts/forever-store-xyz/topups/{id}{allow read,create:if admin();}
+  match /artifacts/forever-store-xyz/users/{uid}/orders/{orderId}{
+   allow read:if admin()||(signedIn()&&request.auth.uid==uid);
+   allow create:if signedIn()&&request.auth.uid==uid
+    &&request.resource.data.keys().hasOnly(['uid','productId','productName','n','price','createdAt'])
+    &&request.resource.data.uid==uid
+    &&request.resource.data.n is int
+    &&orderId==request.resource.data.productId+'_'+string(request.resource.data.n)
+    &&request.resource.data.createdAt==request.time
+    &&get(productPath(request.resource.data.productId)).data.get('archived',false)==false
+    &&request.resource.data.n==get(productPath(request.resource.data.productId)).data.get('sold',0)
+    &&request.resource.data.n<get(productPath(request.resource.data.productId)).data.get('total',0)
+    &&request.resource.data.price==get(productPath(request.resource.data.productId)).data.price
+    &&request.resource.data.productName==get(productPath(request.resource.data.productId)).data.name
+    &&getAfter(productPath(request.resource.data.productId)).data.lastOrder==orderId
+    &&getAfter(walletPath()).data.lastOrder==orderId;
+   allow update:if admin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryInfo','status','updatedAt']);
+   allow delete:if admin();
+  }
   match /{path=**}/orders/{orderId}{allow read:if admin();}
-  match /{document=**}{allow read,write:if false;}
  }
 }

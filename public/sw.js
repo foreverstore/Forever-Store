@@ -1,4 +1,4 @@
-const CACHE_NAME='forever-store-shell-v3';
+const CACHE_NAME='forever-store-shell-v4';
 const ROOT=new URL('./',self.location).pathname;
 const INDEX=ROOT+'index.html';
 const SHELL=[ROOT,INDEX];
